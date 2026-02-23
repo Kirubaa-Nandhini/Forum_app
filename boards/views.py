@@ -1,7 +1,7 @@
 from django.shortcuts import render
 from django.http import HttpResponse
 from django.http import Http404
-
+from django.db.models import Count
 from .models import Board,Topic,Post
 from django.shortcuts import get_object_or_404
 from django.contrib.auth.models import User
@@ -12,11 +12,9 @@ def home(request):
     boards = Board.objects.all()
     return render(request,'boards/home.html',{'boards':boards})
 def board_topics(request,pk):
-      try:
-        board = Board.objects.get(pk=pk)
-      except Board.DoesNotExist:
-        raise Http404
-      return render(request, 'boards/topics.html', {'board': board})
+      board = get_object_or_404(Board, pk=pk)
+      topics = board.topics.order_by('-last_updated').annotate(replies=Count('posts') - 1)
+      return render(request, 'boards/topics.html', {'board': board, 'topics': topics})
 @login_required
 def new_topic(request, pk):
     board = get_object_or_404(Board, pk=pk)
@@ -32,7 +30,7 @@ def new_topic(request, pk):
                 topic=topic,
                 created_by=request.user
             )
-            return redirect('topic_posts', pk=pk, topic_pk=topic.pk)
+            return redirect('boards/topic_posts', pk=pk, topic_pk=topic.pk)
     else:
         form = NewTopicForm()
     return render(request, 'boards/new_topic.html', {'board': board, 'form': form})
@@ -53,3 +51,8 @@ def reply_topic(request, pk, topic_pk):
     else:
         form = PostForm()
     return render(request, 'boards/reply_topic.html', {'topic': topic, 'form': form})
+def topic_posts(request, pk, topic_pk):
+    topic = get_object_or_404(Topic, board__pk=pk, pk=topic_pk)
+    topic.views += 1
+    topic.save()
+    return render(request, 'boards/topic_posts.html', {'topic': topic})
