@@ -4,6 +4,7 @@ from django.urls import resolve
 from django.test import TestCase
 from ..views import signup
 from ..forms import SignUpForm
+from django.contrib.auth.forms import UserCreationForm
 class SignUpTests(TestCase):
     def setUp(self):
         url = reverse('signup')
@@ -58,7 +59,7 @@ class successfulSignupTests(TestCase):
         response = self.client.get(self.home_url)
         user = response.context.get('user')
         self.assertTrue(user.is_authenticated)
-        
+
 class SignUpFormTest(TestCase):
     def test_form_has_fields(self):
         form = SignUpForm()
