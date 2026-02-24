@@ -1,6 +1,5 @@
 from django.shortcuts import render
-from django.http import HttpResponse
-from django.http import Http404
+from django.http import HttpResponse,Http404
 from django.db.models import Count
 from .models import Board,Topic,Post
 from django.shortcuts import get_object_or_404
@@ -8,13 +7,27 @@ from django.contrib.auth.models import User
 from django.shortcuts import render,redirect
 from .forms import NewTopicForm,PostForm
 from django.contrib.auth.decorators import login_required
+from django.shortcuts import redirect
+from django.views.generic import UpdateView,ListView
+from django.utils import timezone
+from django.contrib.auth.mixins import LoginRequiredMixin
 def home(request):
     boards = Board.objects.all()
     return render(request,'boards/home.html',{'boards':boards})
-def board_topics(request,pk):
-      board = get_object_or_404(Board, pk=pk)
-      topics = board.topics.order_by('-last_updated').annotate(replies=Count('posts') - 1)
-      return render(request, 'boards/topics.html', {'board': board, 'topics': topics})
+class TopicListView(ListView):
+    model = Topic
+    context_object_name = 'topics'
+    template_name = 'boards/topics.html'
+    paginate_by = 20
+
+    def get_context_data(self, **kwargs):
+        kwargs['board'] = self.board
+        return super().get_context_data(**kwargs)
+
+    def get_queryset(self):
+        self.board = get_object_or_404(Board, pk=self.kwargs.get('pk'))
+        queryset = self.board.topics.order_by('-last_updated').annotate(replies=Count('posts') - 1)
+        return queryset
 @login_required
 def new_topic(request, pk):
     board = get_object_or_404(Board, pk=pk)
@@ -56,3 +69,35 @@ def topic_posts(request, pk, topic_pk):
     topic.views += 1
     topic.save()
     return render(request, 'boards/topic_posts.html', {'topic': topic})
+class PostUpdateView(LoginRequiredMixin,UpdateView):
+    model = Post
+    fields = ('message', )
+    template_name = 'boards/edit_post.html'
+    pk_url_kwarg = 'post_pk'
+    context_object_name = 'post'
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        return queryset.filter(created_by=self.request.user)  
+    def form_valid(self, form):
+        post = form.save(commit=False)
+        post.updated_by = self.request.user
+        post.updated_at = timezone.now()
+        post.save()
+        return redirect('topic_posts', pk=post.topic.board.pk, topic_pk=post.topic.pk)
+
+class PostListView(ListView):
+    model = Post
+    context_object_name = 'posts'
+    template_name = 'topic_posts.html'
+    paginate_by = 2
+
+    def get_context_data(self, **kwargs):
+        self.topic.views += 1
+        self.topic.save()
+        kwargs['topic'] = self.topic
+        return super().get_context_data(**kwargs)
+
+    def get_queryset(self):
+        self.topic = get_object_or_404(Topic, board__pk=self.kwargs.get('pk'), pk=self.kwargs.get('topic_pk'))
+        queryset = self.topic.posts.order_by('created_at')
+        return queryset

@@ -81,11 +81,11 @@ class NewTopicTests(TestCase):
 
         self.url = reverse('new_topic', kwargs={'pk': self.board.pk})
 
-def test_csrf(self):
-    self.client.login(username='john', password='123')
-    response = self.client.get(self.url)
-    self.assertEqual(response.status_code, 200)
-    self.assertContains(response, 'csrfmiddlewaretoken')
+    def test_csrf(self):
+        self.client.login(username='john', password='123')
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'csrfmiddlewaretoken')
 
     def test_new_topic_valid_post_data(self):
         self.client.login(username='john', password='123')
