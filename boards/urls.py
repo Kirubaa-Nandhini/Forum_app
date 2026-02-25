@@ -20,4 +20,9 @@ path(
     name='edit_post'
 ),
 path('boards/<int:pk>/', views.TopicListView.as_view(), name='board_topics'),
+path(
+    'boards/<int:pk>/topics/<int:topic_pk>/',
+    views.PostListView.as_view(),
+    name='topic_posts'
+),
 ]
