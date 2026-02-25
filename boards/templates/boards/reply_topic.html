@@ -1,7 +1,9 @@
 {% extends 'boards/base.html' %}
 
 {% load static %}
-
+{% block stylesheet %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/simplemde/latest/simplemde.min.css">
+{% endblock %}
 {% block title %}Post a reply{% endblock %}
 
 {% block breadcrumb %}
@@ -13,7 +15,7 @@
 
 {% block content %}
 
-  <form method="post" class="mb-4">
+  <form method="post" class="mb-4" novalidate>
     {% csrf_token %}
     {% include 'includes/forms.html' %}
     <button type="submit" class="btn btn-success">Post a reply</button>
@@ -30,9 +32,17 @@
             <small class="text-muted">{{ post.created_at }}</small>
           </div>
         </div>
-        {{ post.message }}
+        {{ post.get_message_as_markdown }}
       </div>
     </div>
   {% endfor %}
 
+{% endblock %}
+{% block javascript %}
+<script src="https://cdn.jsdelivr.net/simplemde/latest/simplemde.min.js"></script>
+<script>
+  var simplemde = new SimpleMDE({
+      element: document.getElementById("id_message")
+  });
+</script>
 {% endblock %}
